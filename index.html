@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ISBNバーコード読み取り</title>
+  <script src="https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+      text-align: center;
+    }
+    video {
+      width: 100%;
+      max-width: 500px;
+      margin-top: 15px;
+    }
+    button {
+      padding: 12px 20px;
+      margin: 8px;
+      font-size: 16px;
+    }
+    #isbn {
+      font-size: 20px;
+      padding: 10px;
+      width: 90%;
+      max-width: 350px;
+    }
+  </style>
+</head>
+<body>
+  <h2>ISBNバーコード読み取り</h2>
+
+  <p>書籍の裏面のバーコードをカメラに映してください。</p>
+
+  <button id="startButton">カメラを起動</button>
+  <button id="stopButton" disabled>停止</button>
+
+  <div>
+    <video id="video" autoplay muted playsinline></video>
+  </div>
+
+  <p id="message">カメラを起動してください。</p>
+
+  <p>
+    <input id="isbn" type="text"
+           placeholder="読み取ったISBNが表示されます"
+           readonly>
+  </p>
+
+  <button id="returnButton" disabled>
+    書籍管理ツールに戻る
+  </button>
+
+  <script>
+    let controls = null;
+
+    const video = document.getElementById('video');
+    const message = document.getElementById('message');
+    const isbnInput = document.getElementById('isbn');
+    const startButton = document.getElementById('startButton');
+    const stopButton = document.getElementById('stopButton');
+    const returnButton = document.getElementById('returnButton');
+
+    startButton.addEventListener('click', async function() {
+      try {
+        message.textContent = 'カメラを起動しています...';
+        startButton.disabled = true;
+
+        const reader =
+          new ZXingBrowser.BrowserMultiFormatReader();
+
+        controls = await reader.decodeFromVideoDevice(
+          undefined,
+          video,
+          function(result) {
+            if (!result) return;
+
+            const code = result.getText();
+
+            if (/^\d{13}$/.test(code)) {
+              isbnInput.value = code;
+              message.textContent =
+                '読み取り成功：' + code;
+
+              stopCamera();
+              returnButton.disabled = false;
+            }
+          }
+        );
+
+        message.textContent =
+          'バーコードをカメラに映してください。';
+
+        stopButton.disabled = false;
+
+      } catch (error) {
+        message.textContent =
+          'カメラエラー：' + error.message;
+        startButton.disabled = false;
+      }
+    });
+
+    function stopCamera() {
+      if (controls) {
+        controls.stop();
+        controls = null;
+      }
+
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(
+          track => track.stop()
+        );
+        video.srcObject = null;
+      }
+
+      stopButton.disabled = true;
+      startButton.disabled = false;
+    }
+
+    stopButton.addEventListener('click', stopCamera);
+
+    returnButton.addEventListener('click', function() {
+      const isbn = isbnInput.value;
+
+      if (isbn) {
+        const url = new URLSearchParams(
+          window.location.search
+        ).get('return');
+
+        if (url) {
+          const target = new URL(url);
+
+          if (target.protocol === 'https:') {
+            target.searchParams.set('isbn', isbn);
+            window.location.href = target.toString();
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
