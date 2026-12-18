@@ -80,14 +80,12 @@
 
             const code = result.getText();
 
-            if (/^\d{13}$/.test(code)) {
-              isbnInput.value = code;
-              message.textContent =
-                '読み取り成功：' + code;
-
-              stopCamera();
-              returnButton.disabled = false;
-            }
+            if (/^97[89]\d{10}$/.test(code)) {
+  isbnInput.value = code;
+  message.textContent = 'ISBN読み取り成功：' + code;
+  stopCamera();
+  returnButton.disabled = false;
+}
           }
         );
 
