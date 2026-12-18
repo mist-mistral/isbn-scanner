@@ -123,23 +123,41 @@
     stopButton.addEventListener('click', stopCamera);
 
     returnButton.addEventListener('click', function() {
-      const isbn = isbnInput.value;
+  const isbn = isbnInput.value;
 
-      if (isbn) {
-        const url = new URLSearchParams(
-          window.location.search
-        ).get('return');
+  if (!/^\d{13}$/.test(isbn)) {
+    message.textContent = '有効なISBNがありません。';
+    return;
+  }
 
-        if (url) {
-          const target = new URL(url);
+  const returnUrl = new URLSearchParams(
+    window.location.search
+  ).get('return');
 
-          if (target.protocol === 'https:') {
-            target.searchParams.set('isbn', isbn);
-            window.location.href = target.toString();
-          }
-        }
-      }
-    });
+  if (!returnUrl) {
+    message.textContent = '戻り先URLがありません。';
+    return;
+  }
+
+  try {
+    const target = new URL(returnUrl);
+
+    if (
+      target.protocol !== 'https:' ||
+      target.hostname !== 'script.google.com'
+    ) {
+      message.textContent = '戻り先URLが正しくありません。';
+      return;
+    }
+
+    target.searchParams.set('isbn', isbn);
+
+    window.location.assign(target.toString());
+
+  } catch (error) {
+    message.textContent = '戻り先URLの処理に失敗しました。';
+  }
+});
   </script>
 </body>
 </html>
